@@ -5,60 +5,6 @@ const os = require('os');
 const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
-
-const server = http.createServer((req, res) => {
-  const reqPath = req.url === '/' ? '/index.html' : decodeURIComponent(req.url);
-  const fullPath = path.join(__dirname, reqPath);
-
-  fs.readFile(fullPath, (err, data) => {
-    if (err) {
-      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('Arquivo index.html nao encontrado na pasta do servidor.');
-      return;
-    }
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end(data);
-  });
-});
-
-const wss = new WebSocketServer({ server });
-
-wss.on('connection', (ws) => {
-  ws.on('message', (raw) => {
-    const msg = raw.toString();
-    wss.clients.forEach((client) => {
-      if (client !== ws && client.readyState === 1) {
-        client.send(msg);
-      }
-    });
-  });
-});
-
-function getWifiIP() {
-  const nets = os.networkInterfaces();
-  for (const name of Object.keys(nets)) {
-    for (const net of nets[name]) {
-      if (net.family === 'IPv4' && !net.internal) return net.address;
-    }
-  }
-  return 'localhost';
-}
-
-server.listen(PORT, '0.0.0.0', () => {
-  const ip = getWifiIP();
-  console.log('===============================================');
-  console.log(' SERVIDOR DO JOGO ONLINE NO WI-FI!');
-  console.log(` No PC abra:      http://localhost:${PORT}`);
-  console.log(` No Celular abra: http://${ip}:${PORT}`);
-  console.log('===============================================');
-});
-const http = require('http');
-const fs = require('fs');
-const path = require('path');
-const os = require('os');
-const { WebSocketServer } = require('ws');
-
-const PORT = 3000;
 const KINGDOM_FILE = path.join(__dirname, 'kingdom-server.json');
 const TWO_WEEKS_MS = 14 * 24 * 60 * 60 * 1000;
 const VOTE_DURATION_MS = 24 * 60 * 60 * 1000;
@@ -133,7 +79,6 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server });
 
 wss.on('connection', (ws) => {
-  // Envia o Cofre e Eleição únicos do servidor assim que o jogador conecta
   ws.send(JSON.stringify({ __ulwNet: true, type: 'kingdom_state', data: serverKingdom }));
 
   ws.on('message', (raw) => {
@@ -208,26 +153,10 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    // Repassa posição, chat, chuva de metins e puxar jogadores para os demais
     broadcastAll(msg, ws);
   });
 });
 
-function getWifiIP() {
-  const nets = os.networkInterfaces();
-  for (const name of Object.keys(nets)) {
-    for (const net of nets[name]) {
-      if (net.family === 'IPv4' && !net.internal) return net.address;
-    }
-  }
-  return 'localhost';
-}
-
 server.listen(PORT, '0.0.0.0', () => {
-  const ip = getWifiIP();
-  console.log('===============================================');
-  console.log(' SERVIDOR DO JOGO ONLINE (COFRE UNICO ATIVO)!');
-  console.log(` No PC abra:      http://localhost:${PORT}`);
-  console.log(` No Celular abra: http://${ip}:${PORT}`);
-  console.log('===============================================');
+  console.log(`SERVIDOR DO JOGO ONLINE NA PORTA ${PORT}!`);
 });
